@@ -51,6 +51,12 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px}
 .mc h3{margin-bottom:6px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mc .row{margin-top:14px;justify-content:flex-start}
 .pv{width:100%;border-radius:10px;border:1px solid var(--line)}
 svg text{fill:var(--ink);font:12px var(--sans)}
+:root{--cb:#4aa3c7;--ci:#e0a63a}
+.card.b{border-left:6px solid var(--cb)}.card.i{border-left:6px solid var(--ci)}
+.chip{font-size:12px;font-weight:500;padding:2px 10px;border-radius:99px;color:#10213f}.chip.b{background:var(--cb)}.chip.i{background:var(--ci)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle}.dot.b{background:var(--cb)}.dot.i{background:var(--ci)}
+.tap{cursor:pointer;transition:transform .15s,box-shadow .15s}.tap:active{transform:scale(.98)}
+@media(hover:hover){.tap:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(20,40,75,.15)}}
 #login{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}#login[hidden]{display:none}#lmsg{color:var(--mut);max-width:320px}
 </style>
 </head>
@@ -72,6 +78,7 @@ let tab='cls',q='',mon=iso(new Date()).slice(0,7),sel='',wk=0,dbDoc=null,tm,cv=n
 function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}clearTimeout(tm);tm=setTimeout(()=>{dbDoc&&dbDoc.set({json:JSON.stringify(S)}).catch(()=>{})},800)}
 
 const stn=id=>(S.st.find(t=>t.id==id)||{name:'(đã xóa)',subject:'',fee:0});
+let cur='';const subc=s=>s.subject=='IELTS'?'i':'b';
 const SL={on:'Online',off:'Offline',hy:'Hybrid'},modeL=x=>SL[x.mode||stn(x.sid).status]||'';
 const gd=g=>/^\d+$/.test(g)?'Khối '+g:g;
 const syr=()=>{const d=new Date();return d.getMonth()>=7?d.getFullYear():d.getFullYear()-1};
@@ -85,11 +92,13 @@ const closeM=()=>{$('#m').innerHTML=''};
 const opts=(a,v)=>a.map(x=>`<option ${x==v?'selected':''}>${E(x)}</option>`).join('');
 const stOpts=v=>S.st.slice().sort((a,b)=>a.name.localeCompare(b.name,'vi')).map(s=>`<option value="${s.id}" ${s.id==v?'selected':''}>${E(s.name)}</option>`).join('');
 /* ---------- Lớp học ---------- */
-function vCls(){$('#app').innerHTML=`<div class="bar"><input id="q" placeholder="Tìm theo tên lớp / học sinh..." value="${E(q)}"><button class="btn" data-act="addst">+ Thêm</button></div><div id="list"></div>`;list()}
+function vDet(s){const n=S.se.filter(x=>x.sid==s.id).length;
+$('#app').innerHTML=`<button class="ghost" data-act="back">‹ Danh sách</button><div class="card ${subc(s)}" style="margin-top:10px"><div class="row"><h3>${E(s.name)}</h3><span class="tag ${s.status=='off'?'':'on'}">${SL[s.status]||'Offline'}</span></div><p><span class="chip ${subc(s)}">${E(s.subject)}</span> ${E(gd(s.grade))}</p><p class="mut">🕒 ${E(s.time)||'Chưa có giờ học'}</p><p>💰 ${money(s.fee)}/buổi · ${n} buổi đã xếp lịch</p>${s.lesson?`<p><b>Nội dung bài:</b> ${E(s.lesson)}</p>`:''}${s.note?`<p><b>Nhận xét chung:</b> ${E(s.note)}</p>`:''}<div class="row" style="justify-content:flex-start"><button class="btn" data-act="edst" data-id="${s.id}">Sửa thông tin</button></div></div>`}
+function vCls(){const cs=S.st.find(t=>t.id==cur);if(cs)return vDet(cs);$('#app').innerHTML=`<div class="bar"><input id="q" placeholder="Tìm theo tên lớp / học sinh..." value="${E(q)}"><button class="btn" data-act="addst">+ Thêm</button></div><div class="mut" style="margin:-4px 0 10px"><span class="dot b"></span> Tiếng Anh cơ bản &nbsp; <span class="dot i"></span> IELTS</div><div id="list"></div>`;list()}
 function list(){const a=S.st.filter(s=>norm(s.name).includes(norm(q))).sort((x,y)=>x.name.localeCompare(y.name,'vi'));
-$('#list').innerHTML=a.length?a.map(s=>`<div class="card"><div class="row"><h3>${E(s.name)}</h3><span class="tag ${s.status=='off'?'':'on'}">${SL[s.status]||'Offline'}</span></div><p class="mut">${E(gd(s.grade))} · ${E(s.subject)} · ${money(s.fee)}/buổi</p>${s.lesson?`<p><b>Nội dung bài:</b> ${E(s.lesson)}</p>`:''}${s.note?`<p><b>Nhận xét:</b> ${E(s.note)}</p>`:''}<div class="row" style="justify-content:flex-start"><button class="ghost" data-act="edst" data-id="${s.id}">Sửa</button></div></div>`).join(''):`<div class="empty">${S.st.length?'Không tìm thấy.':'Chưa có lớp hoặc học sinh nào.<br><button class="btn" data-act="demo">Nạp dữ liệu mẫu</button>'}</div>`}
+$('#list').innerHTML=a.length?a.map(s=>`<div class="card ${subc(s)} tap" data-act="open" data-id="${s.id}"><div class="row"><h3>${E(s.name)}</h3><span class="tag ${s.status=='off'?'':'on'}">${SL[s.status]||'Offline'}</span></div><p class="mut">🕒 ${E(s.time)||'Chưa có giờ học'}</p></div>`).join(''):`<div class="empty">${S.st.length?'Không tìm thấy.':'Chưa có lớp hoặc học sinh nào.<br><button class="btn" data-act="demo">Nạp dữ liệu mẫu</button>'}</div>`}
 function stForm(id){const s=S.st.find(t=>t.id==id)||{name:'',grade:'',subject:'Tiếng Anh cơ bản',lesson:'',note:'',status:'off',fee:200000};
-modal(`<h3>${id?'Sửa':'Thêm'} lớp / học sinh</h3><label>Tên</label><input id="f_name" value="${E(s.name)}"><div class="g2"><div><label>Khối lớp</label><select id="f_grade">${gOpts(s.grade)}</select></div><div><label>Môn học</label><select id="f_sub">${opts(['Tiếng Anh cơ bản','IELTS'],s.subject)}</select></div><div><label>Hình thức</label><select id="f_st">${[['on','Online'],['off','Offline'],['hy','Hybrid (onl + off)']].map(([k,l])=>`<option value="${k}" ${s.status==k?'selected':''}>${l}</option>`).join('')}</select></div><div><label>Học phí / buổi (đ)</label><input id="f_fee" type="number" value="${s.fee}"></div></div><div id="f_gnew" hidden><label>Tên khối mới</label><input id="f_gnewv" placeholder="VD: Người đi làm, Đại học"></div><label>Nội dung bài học</label><textarea id="f_lesson" rows="2">${E(s.lesson)}</textarea><label>Nhận xét chung</label><textarea id="f_note" rows="2">${E(s.note)}</textarea><div class="row"><button class="btn" data-act="svst" data-id="${id||''}">Lưu</button><button class="ghost" data-act="cm">Hủy</button>${id?`<button class="ghost" data-act="dlst" data-id="${id}">Xóa</button>`:''}</div>`)}
+modal(`<h3>${id?'Sửa':'Thêm'} lớp / học sinh</h3><label>Tên</label><input id="f_name" value="${E(s.name)}"><div class="g2"><div><label>Khối lớp</label><select id="f_grade">${gOpts(s.grade)}</select></div><div><label>Môn học</label><select id="f_sub">${opts(['Tiếng Anh cơ bản','IELTS'],s.subject)}</select></div><div><label>Hình thức</label><select id="f_st">${[['on','Online'],['off','Offline'],['hy','Hybrid (onl + off)']].map(([k,l])=>`<option value="${k}" ${s.status==k?'selected':''}>${l}</option>`).join('')}</select></div><div><label>Học phí / buổi (đ)</label><input id="f_fee" type="number" value="${s.fee}"></div></div><label>Thời gian học</label><input id="f_time" placeholder="VD: T3, T5 · 18:00-19:30" value="${E(s.time)}"><div id="f_gnew" hidden><label>Tên khối mới</label><input id="f_gnewv" placeholder="VD: Người đi làm, Đại học"></div><label>Nội dung bài học</label><textarea id="f_lesson" rows="2">${E(s.lesson)}</textarea><label>Nhận xét chung</label><textarea id="f_note" rows="2">${E(s.note)}</textarea><div class="row"><button class="btn" data-act="svst" data-id="${id||''}">Lưu</button><button class="ghost" data-act="cm">Hủy</button>${id?`<button class="ghost" data-act="dlst" data-id="${id}">Xóa</button>`:''}</div>`)}
 /* ---------- Lịch dạy ---------- */
 function gl(x){const s=stn(x.sid),a=new Date(x.date+'T'+x.time),b=new Date(a.getTime()+x.dur*6e4),f=d=>d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'T'+p(d.getHours())+p(d.getMinutes())+'00';
 return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Dạy '+s.name+(s.subject?' - '+s.subject:''))+'&dates='+f(a)+'/'+f(b)+'&details='+encodeURIComponent(s.lesson||'')}
@@ -149,13 +158,13 @@ sc.slice().reverse().map(x=>`<div class="card row"><span>${x.date.split('-').rev
 const $v=id=>($('#'+id)||{}).value;
 document.addEventListener('input',e=>{if(e.target.id=='q'){q=e.target.value;list()}});
 document.addEventListener('change',e=>{const i=e.target.id;if(i=='f_grade')$('#f_gnew').hidden=e.target.value!='__new';if(i=='s_k'||i=='s_y')fillB();if(i=='mon'&&e.target.value){mon=e.target.value;vFee()}if(i=='sel'){sel=e.target.value;vStudy()}});
-document.addEventListener('click',async e=>{const t=e.target.closest('button,a');if(!t)return;
-if(t.dataset.tab){tab=t.dataset.tab;render();return}const a=t.dataset.act,id=t.dataset.id;if(!a)return;
+document.addEventListener('click',async e=>{const t=e.target.closest('button,a,[data-act]');if(!t)return;
+if(t.dataset.tab){tab=t.dataset.tab;cur='';render();return}const a=t.dataset.act,id=t.dataset.id;if(!a)return;
 if((a=='dlst'||a=='dlse'||a=='dlsc')&&!t.dataset.arm){t.dataset.arm=1;t.textContent='Bấm lại để xóa';return}
-if(a=='addst')stForm();if(a=='edst')stForm(id);if(a=='cm')closeM();if(a=='bank')bankForm();
-if(a=='svst'){const n=$v('f_name').trim();if(!n)return;let g=$v('f_grade');if(g=='__new'){g=$v('f_gnewv').trim();if(!g)return;if(!S.grades.includes(g))S.grades.push(g)}const o={name:n,grade:g,subject:$v('f_sub'),status:$v('f_st'),fee:+$v('f_fee')||0,lesson:$v('f_lesson'),note:$v('f_note')};
+if(a=='addst')stForm();if(a=='edst')stForm(id);if(a=='open'){cur=id;render()}if(a=='back'){cur='';render()}if(a=='cm')closeM();if(a=='bank')bankForm();
+if(a=='svst'){const n=$v('f_name').trim();if(!n)return;let g=$v('f_grade');if(g=='__new'){g=$v('f_gnewv').trim();if(!g)return;if(!S.grades.includes(g))S.grades.push(g)}const o={name:n,grade:g,subject:$v('f_sub'),status:$v('f_st'),fee:+$v('f_fee')||0,lesson:$v('f_lesson'),note:$v('f_note'),time:$v('f_time')};
 if(id)Object.assign(S.st.find(x=>x.id==id),o);else S.st.push({id:uid(),...o});save();closeM();render()}
-if(a=='dlst'){S.st=S.st.filter(x=>x.id!=id);S.se=S.se.filter(x=>x.sid!=id);S.sc=S.sc.filter(x=>x.sid!=id);save();closeM();render()}
+if(a=='dlst'){cur='';S.st=S.st.filter(x=>x.id!=id);S.se=S.se.filter(x=>x.sid!=id);S.sc=S.sc.filter(x=>x.sid!=id);save();closeM();render()}
 if(a=='demo'){[['An Nguyễn','7','Tiếng Anh cơ bản','Unit 5: Daily routines','Nắm từ vựng tốt, cần luyện phát âm','off',180000],['Bảo Châu','11','IELTS','Writing Task 1: Line graph','Cần mở rộng từ nối','on',350000],['Cường Phạm','9','Tiếng Anh cơ bản','Unit 3: Past simple','','hy',200000]].forEach(r=>S.st.push({id:uid(),name:r[0],grade:r[1],subject:r[2],lesson:r[3],note:r[4],status:r[5],fee:r[6]}));save();render()}
 if(a=='wk'){wk+=+t.dataset.d;vCal()}
 if(a=='addse'){const sid=$v('c_sid'),d=$v('c_date'),tm=$v('c_time');if(!sid||!d||!tm)return;for(let i=0;i<Math.max(1,+$v('c_rep')||1);i++){const x=new Date(d+'T00:00');x.setDate(x.getDate()+7*i);S.se.push({id:uid(),sid,date:iso(x),time:tm,dur:+$v('c_dur')||60,mode:$v('c_mode')})}save();vCal()}
@@ -175,17 +184,13 @@ render();
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,doc,getDoc,setDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-/* ===== DÁN CẤU HÌNH FIREBASE CỦA BẠN VÀO 4 DÒNG DƯỚI (thay chữ DAN_VAO_DAY) ===== */
 const cfg={
   apiKey:"AIzaSyC2Nb3KWoWqvrCFPz34MZYeV5spcK1F45Y",
   authDomain:"caycuoc-6756f.firebaseapp.com",
   projectId:"caycuoc-6756f",
   appId:"1:291942680298:web:e50df9c3be82e71443f993"
 };
-/* ================================================================================ */
 const msg=t=>{$('#lmsg').textContent=t};
-if(cfg.apiKey.startsWith('DAN_')){msg('Chưa dán cấu hình Firebase vào file. Làm theo hướng dẫn rồi tải lại trang.')}
-else{
 const au=getAuth(initializeApp(cfg)),fs=getFirestore();
 $('#lbtn').onclick=()=>signInWithPopup(au,new GoogleAuthProvider()).catch(e=>msg('Không đăng nhập được: '+e.code));
 $('#lo').onclick=async()=>{await signOut(au);try{localStorage.removeItem(K)}catch(e){}location.reload()};
@@ -194,7 +199,7 @@ if(!u){$('#login').hidden=false;$('#lo').hidden=true;return}
 const ref=doc(fs,'users',u.uid);dbDoc={set:o=>setDoc(ref,o)};
 try{const s=await getDoc(ref);if(s.exists()&&s.data().json){Object.assign(S,JSON.parse(s.data().json));render()}else if(S.st.length)save()}
 catch(e){msg('Không đọc được dữ liệu: '+e.code);return}
-$('#login').hidden=true;$('#lo').hidden=false})}
+$('#login').hidden=true;$('#lo').hidden=false});
 </script>
 </body>
 </html>
